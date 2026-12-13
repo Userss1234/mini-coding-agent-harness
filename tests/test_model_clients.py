@@ -90,6 +90,7 @@ def test_openai_compatible_client_converts_tool_results_back_to_messages() -> No
         max_tokens=100,
     )
 
+    assert "tools" not in captured_payloads[0] and "tool_choice" not in captured_payloads[0]
     assert captured_payloads[0]["messages"][1] == {
         "role": "tool",
         "tool_call_id": "call_1",

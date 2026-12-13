@@ -60,6 +60,20 @@ def test_model_edit_diagnosis_repair_and_verified_completion(tmp_path, fixture_c
     assert reports[0]["checks"][0]["diagnostics"][0]["code"] == "SyntaxError"
 
 
+def test_final_report_cannot_override_failed_verification(tmp_path, fixture_checker, monkeypatch):
+    monkeypatch.setenv("HARNESS_VERIFICATION_GUIDANCE", "on")
+    registry = setup_registry(tmp_path)
+    client = FakeClient([
+        FakeResponse("tool_use", [FakeBlock("tool_use", id="bad", name="write_file",
+                                           input={"path": "work.py", "content": "def ("})]),
+        FakeResponse("end_turn", [FakeBlock("text", text="done")]),
+    ])
+    result = run_agent("fix", registry, client=client, model="fixture", max_turns=2,
+                       retrieval_preflight=False)
+    assert not client.messages.calls[-1]["tools"]
+    assert "verification_failed" in result
+
+
 def test_repeated_failed_final_proposal_stops_without_blind_loop(tmp_path, fixture_checker):
     registry = setup_registry(tmp_path)
     client = FakeClient([

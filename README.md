@@ -5,9 +5,10 @@
 
 A lightweight coding-agent harness for repository maintenance experiments.
 
-[DeepSeek Flash replay](reports/DEEPSEEK_MORE_20261212.json): 10/15 tasks ended normally
-and passed Docker acceptance. Three more patches passed at the turn limit.
-These are public more-itertools package regressions, not blind repository tasks.
+[DeepSeek Flash replay](reports/TERMINATION_REPLAY_20261213.md): normal completion
+with Docker acceptance rose from 10/15 to 15/15, and patch acceptance from 13/15
+to 15/15. Reported tokens increased 6.9%. One run per version on public
+more-itertools package regressions, not blind repository tasks.
 
 This project is not a chatbot and not a thin LLM wrapper. It is a small agent infrastructure project: the model decides what to do, while the harness provides tools, permissions, execution traces, context summaries, memory, recovery guidance, and evaluation reports.
 

@@ -1,0 +1,809 @@
+{
+  "schema_version": 1,
+  "mode": "agent",
+  "split": "public_more_itertools_v2",
+  "backend": "docker",
+  "execution_order": [
+    "lexical"
+  ],
+  "protected_inputs_unchanged": true,
+  "rows": [
+    {
+      "task_id": "large_range",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 54.578,
+      "tool_calls": 22,
+      "model_responses": 12,
+      "truncation_retries": 0,
+      "final_only": true,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": false,
+      "outside_reference_paths": [],
+      "reported_tokens": 93149,
+      "input_bytes_estimate": 293762,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 0.5,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "even_size",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 38.484,
+      "tool_calls": 15,
+      "model_responses": 11,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 73116,
+      "input_bytes_estimate": 233614,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 0.5,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "padding",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 33.75,
+      "tool_calls": 15,
+      "model_responses": 9,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 76322,
+      "input_bytes_estimate": 237423,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 0.5,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "false_key",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 32.203,
+      "tool_calls": 18,
+      "model_responses": 9,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 56653,
+      "input_bytes_estimate": 187562,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/recipes.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_edited_paths": [],
+        "path_followup_ratio": 1.0,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "validator",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 28.36,
+      "tool_calls": 14,
+      "model_responses": 8,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 49778,
+      "input_bytes_estimate": 171078,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 0.5,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "exception",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 38.625,
+      "tool_calls": 18,
+      "model_responses": 9,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": false,
+      "outside_reference_paths": [],
+      "reported_tokens": 67746,
+      "input_bytes_estimate": 219418,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 0.5,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "batch",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 25.219,
+      "tool_calls": 11,
+      "model_responses": 8,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 47271,
+      "input_bytes_estimate": 162176,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 1.0,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "slice_size",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 30.422,
+      "tool_calls": 15,
+      "model_responses": 8,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 52410,
+      "input_bytes_estimate": 164659,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 1.0,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "empty_interleave",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 32.485,
+      "tool_calls": 12,
+      "model_responses": 9,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 63524,
+      "input_bytes_estimate": 200341,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 0.5,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "reverse_empty",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 38.547,
+      "tool_calls": 15,
+      "model_responses": 10,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 82075,
+      "input_bytes_estimate": 251285,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 0.5,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "reverse_slice",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 76.375,
+      "tool_calls": 17,
+      "model_responses": 12,
+      "truncation_retries": 1,
+      "final_only": true,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 115474,
+      "input_bytes_estimate": 290673,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 1.0,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "predicate",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 57.469,
+      "tool_calls": 24,
+      "model_responses": 12,
+      "truncation_retries": 0,
+      "final_only": true,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": false,
+      "outside_reference_paths": [],
+      "reported_tokens": 126342,
+      "input_bytes_estimate": 362650,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 1.0,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "negative_n",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 38.141,
+      "tool_calls": 20,
+      "model_responses": 9,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 63924,
+      "input_bytes_estimate": 204048,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 1.0,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "product_iter",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 35.406,
+      "tool_calls": 16,
+      "model_responses": 10,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 63520,
+      "input_bytes_estimate": 223136,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py",
+          "more_itertools/recipes.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 0.5,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    },
+    {
+      "task_id": "last_iter",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "normal_end": true,
+      "stop_reason": null,
+      "normal_and_accepted": true,
+      "seconds": 32.188,
+      "tool_calls": 13,
+      "model_responses": 9,
+      "truncation_retries": 0,
+      "final_only": false,
+      "context_enabled": true,
+      "context_budget": 64000,
+      "model": "deepseek-flash",
+      "first_file_edit_passed": true,
+      "outside_reference_paths": [],
+      "reported_tokens": 53495,
+      "input_bytes_estimate": 177131,
+      "evidence_use": {
+        "retrieved_paths": [
+          "more_itertools/more.py"
+        ],
+        "preflight_injected_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_read_paths": [
+          "more_itertools/more.py"
+        ],
+        "subsequently_edited_paths": [
+          "more_itertools/more.py"
+        ],
+        "path_followup_ratio": 1.0,
+        "interpretation": "Temporal path follow-up proxy; not proof of semantic use, correctness or causality."
+      }
+    }
+  ],
+  "passed": 15,
+  "interpretation": "Public author-known challenge performance; not blind generalization",
+  "normal_and_accepted": 15
+}

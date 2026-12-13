@@ -210,6 +210,10 @@ def run_challenges(suite_path: Path, output: Path, *, mode: str = "validate",
                 events, _ = load_trace_events(folder / "trace.jsonl")
                 row["seconds"] = round(elapsed, 3)
                 row["tool_calls"] = sum(e["event"] == "tool_call" for e in events)
+                row["model_responses"] = sum(e["event"] == "agent_response" for e in events)
+                row["truncation_retries"] = sum(e["event"] == "truncation_retry" for e in events)
+                row["final_only"] = any(e["event"] == "agent_turn_budget" and e["data"].get("final_only")
+                                        for e in events)
                 row["context_enabled"] = context_enabled
                 row["context_budget"] = context_budget
                 row["model"] = state.get("model")

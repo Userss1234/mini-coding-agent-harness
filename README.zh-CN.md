@@ -5,7 +5,7 @@
 
 一个用于代码仓库维护实验的轻量级 Coding Agent Harness。
 
-[DeepSeek Flash 真实评测](reports/DEEPSEEK_MORE_20261212.json)：15 项任务中，10 项正常结束并通过 Docker 验收，另有 3 项在轮次耗尽时补丁已通过验收。样本来自 more-itertools 公开的包级历史缺陷，不是跨仓库盲测。
+[DeepSeek Flash 两轮评测对比](reports/TERMINATION_REPLAY_20261213.md)：正常结束且通过 Docker 验收的任务从 10/15 增至 15/15，补丁通过数从 13/15 增至 15/15，API 报告的 Token 总量增加 6.9%。两个版本各运行一次，样本来自 more-itertools 公开的包级历史缺陷，不是跨仓库盲测。
 
 这个项目不是聊天机器人，也不是简单套一层 LLM API。它的定位是一个小型 agent 基础设施项目：模型负责决定下一步做什么，harness 负责提供工具、权限、执行 trace、上下文压缩、长期记忆、错误恢复建议和评估报告。
 

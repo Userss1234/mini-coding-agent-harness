@@ -1,7 +1,7 @@
 # Requirement Checks and Turn Budgets
 
 Opt-in code-changing tasks receive generic requirement-to-check guidance. No challenge-specific
-solutions, extra model turns, acceptance relaxations or automatic retries were added.
+solutions, extra model turns or acceptance relaxations are used.
 
 Set `HARNESS_VERIFICATION_GUIDANCE=on` before starting a new run to enable the experiment.
 Default is off: the first actual comparison retained 9/12 acceptance and exposed larger-plan
@@ -49,12 +49,22 @@ may still exceed the context budget and stop rather than being silently discarde
 
 Before each new model turn the harness appends remaining-turn and coverage counts to a fresh
 system prompt. At two turns or fewer it prioritizes targeted checks and final reporting over
-broad exploration or cosmetic work. It does not forbid a needed repair, execute a check on the
-model's behalf or guarantee that the model follows the advice.
+broad exploration or cosmetic work. After a successful write_file or edit_file, the last
+request of a multi-turn allowance is reserved for a text report. The request exposes no
+tools; unexpected tool calls are rejected. A single-turn allowance still permits tools.
+The model must explicitly finish with nonblank text. Configured completion checks still
+run, and the external benchmark separately grades the actual candidate.
+
+On an explicit length stop, discard the entire response, including any partial tool calls.
+If another turn remains, guided runs may request a shorter reply once per durable run.
+This consumes one of the remaining turns, keeps the same output cap and rechecks controls.
+The retry flag persists through resume. A second truncation, a final-turn truncation, a
+filtered response or an invalid reply pauses the run. Unguided runs continue to pause
+on the first truncation. Usage for discarded responses counts toward token budgets.
 
 The exact augmented prompt is passed to the context-window estimator before the request.
 Guidance is not appended repeatedly to conversation history and creates no additional provider
-turn. It includes only counts, not unbounded task/evidence text. Retries retain the same logical
+turn beyond the allowance. It includes only counts, not unbounded task/evidence text. Transport retries retain the same logical
 turn's prompt; this is a turn allowance, not an API-cost or wall-clock limit.
 
 Resume continues the existing policy: `max_turns` grants an additional loop allowance. A pending
@@ -63,7 +73,9 @@ does not replay completed tools. New runs preserve requirement fields on pause/r
 optional fields changes the tool-schema hash, so older durable runs whose schemas differ are
 rejected by the existing compatibility guard; they are not silently migrated or rewritten.
 
-`agent_turn_budget` records the remaining allowance and the self-reported mapping counters.
+`agent_turn_budget` records the remaining allowance, final_only and self-reported mapping counters.
+`truncation_retry` records the decision to retry. Challenge reports count provider
+responses (including discarded ones), retry decisions and whether final_only was reached.
 Normal and max-turn `agent_end` events also include the counters. `stopped=max_turns` remains distinct from a normal final
 response and from external final-submission acceptance. No turn-limit increase is implied.
 

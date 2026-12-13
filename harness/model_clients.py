@@ -54,10 +54,11 @@ class OpenAICompatibleMessages:
         payload = {
             "model": model,
             "messages": _convert_messages(system, messages),
-            "tools": [_convert_tool_schema(tool) for tool in tools],
-            "tool_choice": "auto",
             "max_tokens": max_tokens,
         }
+        if tools:
+            payload["tools"] = [_convert_tool_schema(tool) for tool in tools]
+            payload["tool_choice"] = "auto"
         data = self.transport(payload)
         return _parse_openai_response(data)
 

@@ -14,8 +14,10 @@ as one of the 15-20 unfamiliar repository tasks.
 
 Compatible providers must now send an explicit finish_reason: stop with a
 nonblank answer or tool_calls with function calls. Missing or conflicting
-signals fail closed. Truncation, filtering and invalid replies pause the run
-without appending incomplete history or executing partial tools. Inspect the
+signals fail closed. By default truncation, filtering and invalid replies pause the run
+without appending incomplete history or executing partial tools. With
+[verification guidance](../../docs/VERIFICATION_GUIDANCE.md), only truncation
+can trigger one fresh request within the original turn allowance. Inspect the
 trace before resuming: resume requests another response, not a text continuation.
 
 In agent mode passed remains raw patch acceptance. normal_and_accepted additionally

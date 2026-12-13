@@ -40,6 +40,8 @@ Derive checks from those clauses, not just from the implementation you wrote. Do
 Record actual check observations in evidence; label anything not run as unverified. Evidence is a self-report, not proof.
 Batch independent reads or planning updates when safe. Avoid spending turns on repeated planning or broad searches after finding the relevant source.
 Respect the submission file scope: use allowed tests or ephemeral checks without leaving unauthorized helper files.
+Keep reasoning concise. Prefer a small exact edit_file replacement over rewriting a file.
+After editing, run a focused check and report the result promptly. Do not spend extra turns on bookkeeping.
 """
 
 FINAL_STYLE_PROMPT = "Use plain ASCII punctuation and avoid decorative symbols in final answers.\n"
@@ -391,18 +393,29 @@ def _run_turns(
         raise ValueError("HARNESS_TOOL_READ_WORKERS must be between 1 and 4")
     seen_ids = {block["id"] for message in messages if isinstance(message["content"], list)
                 for block in normalize_blocks(message["content"]) if block.get("type") == "tool_use"}
+    state = persistence.state if persistence else {}
+    edited = bool(state.get("successful_edit"))
+    retried = bool(state.get("truncation_retried"))
     for turn in range(start_turn, start_turn + max_turns):
         controls = registry.run_controls
         if controls is not None and (reason := controls.reason()):
             return _controlled_stop(reason, registry, persistence, messages)
         pending = bool(persistence and persistence.state["phase"] == "tools")
+        remaining = start_turn + max_turns - turn
+        final_only = verification_guidance and edited and remaining == 1 and max_turns > 1
         if not pending:
-            remaining = start_turn + max_turns - turn
+            request_tools = [] if final_only else model_tools
             request_system = (_budgeted_system_prompt(system_prompt, remaining, registry.todos)
                               if verification_guidance else system_prompt)
+            if retried:
+                request_system += ("\nAn earlier response was truncated and discarded. Keep this response "
+                                   "short; never repeat already completed actions.\n")
+            if final_only:
+                request_system += ("\nFinal report only. No more tool calls or todo updates. Summarize "
+                                   "actual changes, observed checks and any unresolved work.\n")
             try:
                 messages, context_metrics = window.prepare(
-                    request_system, model_tools, messages, registry.todos,
+                    request_system, request_tools, messages, registry.todos,
                 )
             except ContextBudgetExceeded as exc:
                 registry.trace.log("context_budget_exceeded", turn=turn, reason=str(exc))
@@ -421,6 +434,7 @@ def _run_turns(
                 )
             registry.trace.log("context_request", turn=turn, **context_metrics)
             registry.trace.log("agent_turn_budget", turn=turn, remaining=remaining,
+                               final_only=final_only,
                                guidance_enabled=verification_guidance,
                                verification=todo_verification_summary(registry.todos))
         try:
@@ -437,7 +451,7 @@ def _run_turns(
                 response = _call_with_retries(
                     lambda: client.messages.create(
                         model=model, system=request_system, messages=messages,
-                        tools=model_tools, max_tokens=4000,
+                        tools=request_tools, max_tokens=4000,
                     ),
                     trace=registry.trace, event_name="model_request_retry",
                     max_retries=(0 if controls is not None and controls.config.max_tokens is not None
@@ -463,12 +477,21 @@ def _run_turns(
             blocks = getattr(response, "content", None) or []
             ids = [getattr(block, "id", None) for block in blocks if getattr(block, "type", None) == "tool_use"]
             valid_final = stop == "end_turn" and not ids and bool(_text_from_blocks(blocks))
-            if not valid_final and not (stop == "tool_use" and ids):
+            if not valid_final and not (stop == "tool_use" and ids and not final_only):
                 failure = ("model_truncated" if stop in ("max_tokens", "length") else
                            "model_filtered" if stop in ("content_filter", "refusal") else
                            "invalid_response")
                 registry.trace.log("agent_response", turn=turn, stop_reason=failure,
                                    usage=_response_usage(response))
+                # Discard all partial blocks. The next iteration charges a normal turn
+                # and rechecks cancellation, context and usage limits before requesting.
+                if failure == "model_truncated" and verification_guidance and not retried and remaining > 1:
+                    retried = True
+                    if persistence:
+                        persistence.save(truncation_retried=True, phase="model", turn=turn + 1,
+                                         messages=messages)
+                    registry.trace.log("truncation_retry", turn=turn, remaining=remaining - 1)
+                    continue
                 registry.trace.log("agent_end", stopped=failure)
                 if persistence:
                     persistence.save(status="paused", stop_reason=failure, phase="model", messages=messages)
@@ -586,6 +609,9 @@ def _run_turns(
                 return ("Stopped: external write outcome is unknown. Inspect the remote state and "
                         "use run-resolve before resume; the tool will not be blindly repeated.")
             evidence_terms.add(block.name)
+            if result.ok and block.name in {"edit_file", "write_file"}:
+                edited = True
+                state["successful_edit"] = True
             if block.name == "read_file" and isinstance(block.input, dict):
                 path = block.input.get("path")
                 if path:
@@ -649,7 +675,8 @@ def _budgeted_system_prompt(system: str, remaining: int, todos: list[dict[str, s
     guidance = (
         "Prioritize targeted implementation and checks; reserve time for verification and the final report."
         if remaining > 2 else
-        "Verification/finalization budget: run the most relevant allowed check if needed, then report observed results and unverified requirements. Avoid broad exploration or cosmetic work."
+        "Verification/finalization budget: finish any necessary edit or focused check now. "
+        "Reserve the last response for reporting results and unverified requirements. Avoid broad exploration."
     )
     return (
         f"{system}\nHarness turn budget: {remaining} model request(s) remain, including this one. "

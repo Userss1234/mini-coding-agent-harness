@@ -10,9 +10,11 @@ description: Follow the user's current core-agent priorities, execution mode and
 Read reports/MAINTENANCE_20261212.md before continuing. Keep the 15 public package
 regressions distinct from blind full-repository tasks. Docker reference checks,
 public issue MCP staging/draft, Qdrant batch sync and the first DeepSeek replay
-are recorded (10/15 normal and accepted, 13/15 accepted). Next: test truncated
-response handling and turn waste against that frozen baseline; measure the
-isolated diff fix separately. Require authorization for paired model trials.
+are recorded (10/15 normal and accepted, 13/15 accepted). The guided replay
+reached 15/15 on both metrics with 6.9% more tokens; see
+reports/TERMINATION_REPLAY_20261213.md. It includes the isolated diff fix.
+Next: measure stability on independent cases and separate individual changes
+with controlled comparisons. Require authorization for further paid trials.
 Seek independently judged multi-repo retrieval before promoting rankers.
 
 This order supersedes older scopes. Optimize independently accepted repairs on unfamiliar
