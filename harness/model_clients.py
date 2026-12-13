@@ -175,13 +175,34 @@ def _convert_tool_result_blocks(blocks: list[dict[str, Any]]) -> list[dict[str, 
 
 
 def _parse_openai_response(data: dict[str, Any]) -> Any:
-    choice = (data.get("choices") or [{}])[0]
-    message = choice.get("message") or {}
-    content_blocks = []
+    choices = data.get("choices") if isinstance(data, dict) else None
+    choice = choices[0] if isinstance(choices, list) and choices and isinstance(choices[0], dict) else {}
+    message = choice.get("message")
+    message = message if isinstance(message, dict) else {}
+    finish = choice.get("finish_reason")
+    calls = message.get("tool_calls")
+    if calls is None:
+        calls = []
     text = message.get("content")
-    if text:
+    reason = "invalid_response"
+    if finish == "length":
+        reason = "max_tokens"
+    elif finish == "content_filter" or message.get("refusal"):
+        reason = "content_filter"
+    elif isinstance(calls, list) and not message.get("function_call"):
+        if finish == "stop" and not calls and isinstance(text, str) and text.strip():
+            reason = "end_turn"
+        elif finish == "tool_calls" and calls and all(
+            isinstance(call, dict) and isinstance(call.get("function"), dict)
+            and call.get("type", "function") == "function"
+            and isinstance(call["function"].get("name"), str) and call["function"]["name"].strip()
+            and "arguments" in call["function"] for call in calls
+        ):
+            reason = "tool_use"
+    content_blocks = []
+    if isinstance(text, str) and text and reason in ("end_turn", "tool_use"):
         content_blocks.append(SimpleNamespace(type="text", text=text))
-    for tool_call in message.get("tool_calls") or []:
+    for tool_call in calls if reason == "tool_use" else []:
         function = tool_call.get("function") or {}
         raw_arguments = function.get("arguments", "{}")
         try:
@@ -194,11 +215,12 @@ def _parse_openai_response(data: dict[str, Any]) -> Any:
             name=function.get("name", ""),
             input=arguments,
         ))
-    usage = data.get("usage") or {}
+    usage = data.get("usage") if isinstance(data, dict) else None
+    usage = usage if isinstance(usage, dict) else {}
     complete_usage = all(type(usage.get(key)) is int and usage[key] >= 0
                          for key in ("prompt_tokens", "completion_tokens"))
     return SimpleNamespace(
-        stop_reason="tool_use" if message.get("tool_calls") else "end_turn",
+        stop_reason=reason,
         content=content_blocks,
         usage=(SimpleNamespace(input_tokens=usage["prompt_tokens"],
                                output_tokens=usage["completion_tokens"]) if complete_usage else None),

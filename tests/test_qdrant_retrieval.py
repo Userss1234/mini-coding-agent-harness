@@ -91,6 +91,32 @@ def backend(request, monkeypatch):
     yield qr.QdrantConfig()
 
 
+def test_snapshot_search_is_read_only_and_discards_stale_hits(tmp_path, backend, monkeypatch):
+    root = tmp_path / "src"
+    root.mkdir()
+    path = root / "main.py"
+    path.write_text("# coalesce jobs")
+    options = dict(embedder=Embedder(), config=backend, cache_dir=tmp_path / "cache")
+    snapshot = qr.sync_workspace_qdrant(root, **options)
+    request = snapshot.client.request
+
+    def query_only(method, route, body):
+        assert method == "POST" and route.endswith("/points/query")
+        return request(method, route, body)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(snapshot.client, "request", query_only)
+        patch.setattr(qr, "build_workspace_index", lambda *a, **kw: pytest.fail("rescanned"))
+        assert snapshot.search("jobs")["matches"]
+        assert not snapshot.search("jobs", glob_pattern="*.md")["matches"]
+        path.write_text("# changed")
+        assert not snapshot.search("jobs")["matches"]
+        path.unlink()
+        assert not snapshot.search("jobs")["matches"]
+        assert options["embedder"].encoded == 1
+    assert qr.sync_workspace_qdrant(root, **options).sync_stats["deleted"] == 1
+
+
 def test_incremental_sync_glob_deletion_and_workspace_isolation(tmp_path, backend):
     a, b = tmp_path / "a", tmp_path / "b"
     a.mkdir()
@@ -280,11 +306,13 @@ def test_qdrant_benchmark_reports_persistent_sync_not_json_cache(tmp_path, monke
     (corpus / "worker.py").write_text("# coalesce concurrent jobs\n")
     spec = tmp_path / "judgments.json"
     spec.write_text(json.dumps({"schema_version": 1, "corpus_root": "corpus", "cases": [
-        {"case_id": "worker", "query": "coalesce", "relevant_paths": ["worker.py"]}]}))
+        {"case_id": "worker", "query": "coalesce", "relevant_paths": ["worker.py"]},
+        {"case_id": "jobs", "query": "jobs", "relevant_paths": ["worker.py"]}]}))
     result = run_retrieval_benchmark(spec, backend="qdrant",
                                      backend_options={"cache_dir": tmp_path / "cache"})
     assert result["summary"]["mrr"] == 1
     assert result["configuration"]["qdrant_runtime"]["upserted"] == 1
+    assert result["configuration"]["qdrant_runtime"]["sync_count"] == 1
     report = build_retrieval_benchmark_report(result)
     assert "Qdrant sync totals" in report and "Document embedding cache" not in report
 

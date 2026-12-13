@@ -2,20 +2,24 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import tempfile
+import time
 import xml.etree.ElementTree as ET
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
 from .agent import run_agent
+from .context_window import ContextConfig
 from .evidence_metrics import summarize_evidence_use
 from .execution import DockerExecutionConfig, DockerExecutor, HostExecutor
 from .run_store import SQLiteRunStore
 from .tools import build_registry
 from .trace import TraceLogger
 from .trace_viewer import load_trace_events
+from .workspace import WorkspaceSession
 
 
 def _hashes(root: Path) -> dict[str, str]:
@@ -26,6 +30,28 @@ def _hashes(root: Path) -> dict[str, str]:
         if path.is_file() and not {"__pycache__", ".pytest_cache"}.intersection(path.parts):
             result[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     return result
+
+
+class CandidateTrace(TraceLogger):
+    """Capture the first successful file edit without revealing acceptance to the model."""
+
+    def __init__(self, folder: Path, candidate: Path, editable: list[str]):
+        super().__init__(folder / "trace.jsonl")
+        self.candidate = candidate
+        self.editable = editable
+        self.first = folder / "first-edit"
+        self.captured = False
+
+    def log(self, event: str, **data: Any) -> None:
+        super().log(event, **data)
+        if (self.captured or event != "tool_call" or not data.get("ok")
+                or data.get("tool") not in {"write_file", "edit_file"}):
+            return
+        self.captured = True
+        if set(_hashes(self.candidate)) == set(self.editable):
+            for name in self.editable:
+                (self.first / name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(self.candidate / name, self.first / name)
 
 
 def load_suite(path: Path) -> dict[str, Any]:
@@ -42,8 +68,8 @@ def load_suite(path: Path) -> dict[str, Any]:
         if type(task.get("expected_tests")) is not int or task["expected_tests"] <= 0:
             raise ValueError("Expected acceptance test count must be positive")
         for relative in task["editable"]:
-            if Path(relative).name != relative or not relative.endswith(".py"):
-                raise ValueError("Editable challenge files must be top-level Python files")
+            if not re.fullmatch(r"(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\.py", relative):
+                raise ValueError("Editable challenge files must be relative Python paths")
             if not (root / "workspaces" / name / relative).is_file():
                 raise ValueError("Missing challenge source")
         if not (root / "acceptance" / (name + ".py")).is_file():
@@ -81,11 +107,16 @@ def verify_submission(root: Path, task: dict[str, Any], candidate: Path, *, back
         results = submission / "results"
         results.mkdir()
         for name in task["editable"]:
+            (submission / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(candidate / name, submission / name)
         if backend == "docker":
             submission.chmod(0o755)
             results.chmod(0o777)
             for name in task["editable"]:
+                for parent in (submission / name).parents:
+                    if parent == submission:
+                        break
+                    parent.chmod(0o755)
                 (submission / name).chmod(0o644)
         executor = (AcceptanceDockerExecutor(submission, root / "acceptance")
                     if backend == "docker" else HostExecutor(submission))
@@ -113,7 +144,8 @@ def verify_submission(root: Path, task: dict[str, Any], candidate: Path, *, back
 
 def run_challenges(suite_path: Path, output: Path, *, mode: str = "validate",
                    backend: str = "host", compare_backends: bool = False,
-                   max_turns: int = 12) -> dict[str, Any]:
+                   max_turns: int = 12, context_enabled: bool = True,
+                   context_budget: int = 24000) -> dict[str, Any]:
     spec = load_suite(suite_path)
     root = suite_path.resolve().parent
     if mode not in {"validate", "agent"}:
@@ -133,8 +165,15 @@ def run_challenges(suite_path: Path, output: Path, *, mode: str = "validate",
         for task in spec["tasks"]:
             folder = output / f"{trial}-{retrieval}" / task["id"]
             candidate = folder / "workspace"
-            shutil.copytree(root / "workspaces" / task["id"], candidate,
-                            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            source = root / "workspaces" / task["id"]
+            if mode == "agent":
+                # A frozen package has no Git history. Diff only against its own starting files.
+                session = WorkspaceSession.create(source, folder)
+                if _hashes(candidate) != _hashes(source):
+                    raise ValueError("Challenge workspace copy omitted source files")
+            else:
+                shutil.copytree(source, candidate,
+                                ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
             baseline = verify_submission(root, task, candidate, backend=backend)
             if (baseline.get("returncode") != 1 or baseline.get("test_cases") != task["expected_tests"]
                     or not baseline.get("acceptance_unchanged")):
@@ -143,7 +182,7 @@ def run_challenges(suite_path: Path, output: Path, *, mode: str = "validate",
                 for name in task["editable"]:
                     shutil.copyfile(root / "reference" / task["id"] / name, candidate / name)
             else:
-                trace = TraceLogger(folder / "trace.jsonl")
+                trace = CandidateTrace(folder, candidate, task["editable"])
                 executor = DockerExecutor(candidate)
                 policy = executor.describe()
                 if (policy["network"] != "none" or int(str(policy["user"]).split(":")[0]) == 0
@@ -151,15 +190,45 @@ def run_challenges(suite_path: Path, output: Path, *, mode: str = "validate",
                     raise ValueError("Agent requires restricted Docker")
                 registry = build_registry(candidate, trace, allow_write=True,
                                           retrieval_backend=retrieval, executor=executor)
+                registry.baseline_workspace = session.baseline
                 prompt = (task["prompt"] + "\nSubmission scope: only these files may remain: "
                           + ", ".join(task["editable"]) + ". External acceptance is not available in this workspace.")
-                run_agent(prompt, registry, max_turns=max_turns,
-                          run_store=SQLiteRunStore(folder / "runs.sqlite3"))
+                store = SQLiteRunStore(folder / "runs.sqlite3")
+                started = time.monotonic()
+                run_agent(prompt, registry, max_turns=max_turns, run_store=store,
+                          context_config=ContextConfig(enabled=context_enabled, max_input_tokens=context_budget))
+                elapsed = time.monotonic() - started
+                runs = store.list_runs()
+                state = store.load(runs[0]["id"]) if len(runs) == 1 else {}
             verdict = verify_submission(root, task, candidate, backend=backend)
             row = {"task_id": task["id"], "trial": trial, "retrieval_backend": retrieval,
                    "baseline": baseline, "verdict": verdict}
             if mode == "agent":
+                row["normal_end"] = state.get("status") == "completed"
+                row["stop_reason"] = state.get("stop_reason")
+                row["normal_and_accepted"] = row["normal_end"] and verdict["passed"]
                 events, _ = load_trace_events(folder / "trace.jsonl")
+                row["seconds"] = round(elapsed, 3)
+                row["tool_calls"] = sum(e["event"] == "tool_call" for e in events)
+                row["context_enabled"] = context_enabled
+                row["context_budget"] = context_budget
+                row["model"] = state.get("model")
+                row["first_file_edit_passed"] = (
+                    verify_submission(root, task, trace.first, backend=backend)["passed"]
+                    if trace.first.exists() else False if trace.captured else None
+                )
+                before = _hashes(root / "workspaces" / task["id"])
+                reference = _hashes(root / "reference" / task["id"])
+                submitted = _hashes(candidate)
+                row["outside_reference_paths"] = sorted(
+                    name for name in before.keys() | submitted.keys()
+                    if before.get(name) != submitted.get(name) and reference.get(name) == before.get(name)
+                )
+                usage = [e["data"].get("usage") for e in events if e["event"] == "agent_response"]
+                row["reported_tokens"] = (sum(u["input_tokens"] + u["output_tokens"] for u in usage)
+                                          if usage and all(u and any(u.values()) for u in usage) else None)
+                row["input_bytes_estimate"] = sum(e["data"]["after_estimated_tokens"] for e in events
+                                                  if e["event"] == "context_request")
                 row["evidence_use"] = summarize_evidence_use(events)
             rows.append(row)
     unchanged = protected == _hashes(root)
@@ -168,6 +237,8 @@ def run_challenges(suite_path: Path, output: Path, *, mode: str = "validate",
               "rows": rows, "passed": sum(bool(row["verdict"]["passed"]) for row in rows),
               "interpretation": ("Reference validation, not an agent score" if mode == "validate"
                                  else "Public author-known challenge performance; not blind generalization")}
+    if mode == "agent":
+        result["normal_and_accepted"] = sum(row["normal_and_accepted"] for row in rows)
     (output / "report.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     if not unchanged:
         raise ValueError("Protected challenge inputs changed")

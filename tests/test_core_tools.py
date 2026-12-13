@@ -106,7 +106,7 @@ def test_parser_preserves_invalid_arguments_instead_of_turning_them_into_empty_o
     from harness.model_clients import _parse_openai_response
 
     for value in ["{invalid", "", "[]", "0", None]:
-        response = _parse_openai_response({"choices": [{"message": {"tool_calls": [{
+        response = _parse_openai_response({"choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": [{
             "id": "call", "function": {"name": "danger", "arguments": value},
         }]}}]})
         assert not isinstance(response.content[0].input, dict)

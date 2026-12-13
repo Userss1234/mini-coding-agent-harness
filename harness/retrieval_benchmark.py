@@ -95,6 +95,7 @@ def run_retrieval_benchmark(
             "backend_options": _display_backend_options(backend_options or {}),
             "backend_runtime": backend_runtime,
             **({"qdrant_runtime": {
+                "sync_count": sum(bool(s.get("synchronized")) for s in qdrant_samples),
                 "upserted": sum(s["upserted"] for s in qdrant_samples),
                 "deleted": sum(s["deleted"] for s in qdrant_samples),
                 "reused": sum(s["reused"] for s in qdrant_samples),
@@ -221,6 +222,7 @@ def build_retrieval_benchmark_report(result: Mapping[str, Any]) -> str:
         runtime_lines = "\n".join(line for line in runtime_lines.splitlines()
                                    if "Document embedding cache" not in line) + "\n"
         runtime_lines += (
+            f"- Qdrant synchronizations: **{stats.get('sync_count', 'unknown')}**\n"
             f"- Qdrant sync totals (upserted/deleted/reused observations): **{stats.get('upserted', 0)}/"
             f"{stats.get('deleted', 0)}/{stats.get('reused', 0)}**\n"
             "- Reuse totals count repeated observations, not unique stored vectors.\n"
@@ -306,8 +308,10 @@ def _search_backend(name: str, options: Mapping[str, Any]) -> SearchFunction:
         from .hybrid_retrieval import search_workspace_hybrid
         from .qdrant_retrieval import search_workspace_qdrant
 
+        search: SearchFunction = (partial(search_workspace_qdrant, snapshots={})
+                                  if name == "qdrant" else search_workspace_hybrid)
         return partial(
-            search_workspace_qdrant if name == "qdrant" else search_workspace_hybrid,
+            search,
             embedding_model=str(options.get("embedding_model") or "sentence-transformers/all-MiniLM-L6-v2"),
             cache_dir=(Path(str(options["cache_dir"])) if options.get("cache_dir") else None),
             lexical_weight=float(options.get("lexical_weight", 0.35)),

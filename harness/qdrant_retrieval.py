@@ -4,7 +4,7 @@ import hashlib
 import json
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -17,7 +17,14 @@ from .hybrid_retrieval import (
     EmbeddingProvider,
     get_sentence_transformer_embedder,
 )
-from .retrieval import build_workspace_index, search_retrieval_index, tokenize_query
+from .retrieval import (
+    RetrievalChunk,
+    RetrievalIndex,
+    _matches_glob,
+    build_workspace_index,
+    search_retrieval_index,
+    tokenize_query,
+)
 from .run_store import SQLiteRunStore
 
 
@@ -119,34 +126,112 @@ def _vector(values: Any, dimension: int | None = None) -> list[float]:
     return [value / norm for value in result]
 
 
-def search_workspace_qdrant(
-    workspace: Path, query: str, *, glob_pattern: str = "*", limit: int = 5,
-    chunk_lines: int = 80, overlap: int = 10, max_chars_per_chunk: int = 1200,
-    embedder: EmbeddingProvider | None = None, embedding_model: str = DEFAULT_EMBEDDING_MODEL,
-    cache_dir: Path | None = None, lexical_weight: float = 0.35, semantic_weight: float = 0.65,
-    chunk_strategy: str | None = None, config: QdrantConfig | None = None,
-) -> dict[str, Any]:
-    if (not all(math.isfinite(w) and w >= 0 for w in (lexical_weight, semantic_weight))
-            or abs(lexical_weight + semantic_weight - 1) > 1e-6):
-        raise ValueError("Retrieval weights must be nonnegative and sum to one")
+def _current_digest(root: Path, relative: str) -> str:
+    path = root / relative
+    try:
+        if path.is_symlink() or path.resolve(strict=True) != path or not path.is_file():
+            return ""
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except (OSError, RuntimeError):
+        return ""
+    if "\x00" in text:
+        return ""
+    return hashlib.sha256(text[:200_000].encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class QdrantSnapshot:
+    """Local evidence bound to synchronized point IDs. Search never mutates Qdrant."""
+
+    root: Path
+    index: RetrievalIndex
+    chunks: dict[str, RetrievalChunk]
+    collection: str
+    provider: EmbeddingProvider
+    dimension: int
+    config: QdrantConfig
+    client: QdrantREST
+    sync_stats: dict[str, int]
+
+    def search(self, query: str, *, glob_pattern: str = "*", limit: int = 5,
+               max_chars_per_chunk: int = 1200) -> dict[str, Any]:
+        chunks = self.chunks
+        selected_ids = [pid for pid, c in chunks.items() if _matches_glob(c.path, glob_pattern)]
+        subset = tuple(chunks[pid] for pid in selected_ids)
+        count = len({c.path for c in subset})
+        selected = replace(self.index, chunks=subset, files_indexed=count,
+                           files_skipped=self.index.files_skipped + self.index.files_indexed - count,
+                           chunks_indexed=len(subset))
+        output: dict[str, Any] = {"query": str(query).strip(), "tokens": tokenize_query(query),
+                                  "matches": [], "index": selected.metadata(),
+                                  "retrieval": "qdrant_hybrid_scoring"}
+        if not output["tokens"] or limit <= 0:
+            return output
+        query_vector = _vector(self.provider.encode_query(query), self.dimension)
+        lexical = search_retrieval_index(selected, query, limit=len(selected.chunks),
+                                         max_chars_per_chunk=max_chars_per_chunk)["matches"]
+        lexical_scores = {(m["path"], m["start_line"], m["end_line"]): float(m["score"])
+                          for m in lexical}
+        max_lexical = max(lexical_scores.values(), default=0.0)
+        candidates = min(max(int(limit) * 4, 40), 1000)
+
+        def nearest(ids: list[str], count: int) -> list[dict[str, Any]]:
+            if not ids:
+                return []
+            return self.client.request("POST", f"/collections/{self.collection}/points/query", {
+                "query": query_vector, "filter": {"must": [{"has_id": ids}]},
+                "limit": count, "with_payload": False, "with_vector": False})["points"]
+
+        semantic = nearest(selected_ids, candidates)
+        lexical_ids = sorted(selected_ids, key=lambda pid: -lexical_scores.get(
+            (chunks[pid].path, chunks[pid].start_line, chunks[pid].end_line), 0))[:candidates]
+        combined = {str(p["id"]): p for p in semantic + nearest(lexical_ids, candidates)}
+        digests: dict[str, str] = {}
+        scored: list[dict[str, Any]] = []
+        for pid, point in combined.items():
+            evidence = chunks.get(pid)
+            if evidence is None or pid not in selected_ids:
+                continue
+            if evidence.path not in digests:
+                digests[evidence.path] = _current_digest(self.root, evidence.path)
+            if digests[evidence.path] != evidence.source_sha256:
+                continue
+            cosine = float(point["score"])
+            if not math.isfinite(cosine):
+                raise RuntimeError("Qdrant returned nonfinite similarity")
+            raw = lexical_scores.get((evidence.path, evidence.start_line, evidence.end_line), 0.0)
+            lex = raw / max_lexical if max_lexical else 0.0
+            sem = max(0.0, min((cosine + 1) / 2, 1.0))
+            scored.append({"path": evidence.path, "start_line": evidence.start_line,
+                           "end_line": evidence.end_line, "snippet": evidence.text[:max_chars_per_chunk],
+                           "indexed_source_sha256": evidence.source_sha256,
+                           "score": round(self.config.lexical_weight * lex + self.config.semantic_weight * sem, 6),
+                           "lexical_score": raw, "lexical_normalized": lex,
+                           "semantic_score": cosine, "semantic_normalized": sem})
+        scored.sort(key=lambda m: (-m["score"], -m["semantic_score"], m["path"], m["start_line"]))
+        output["matches"] = scored[:int(limit)]
+        output["hybrid"] = {"embedding_model": self.provider.model_name, "embedding_dimension": len(query_vector),
+                            "lexical_weight": self.config.lexical_weight, "semantic_weight": self.config.semantic_weight}
+        output["qdrant"] = {"collection": self.collection, "upserted": 0, "deleted": 0,
+                            "reused": 0, "synchronized": False,
+                            "candidate_limit": candidates, "candidates_scored": len(scored)}
+        return output
+
+
+def sync_workspace_qdrant(
+    workspace: Path, *, chunk_lines: int = 80, overlap: int = 10,
+    cache_dir: Path | None = None, chunk_strategy: str | None = None,
+    embedder: EmbeddingProvider | None = None, config: QdrantConfig | None = None,
+) -> QdrantSnapshot:
     root = workspace.resolve()
-    # Always synchronize the complete safe corpus, not the query glob: a narrow query must
-    # never delete other files from the shared persistent index.
     index = build_workspace_index(root, chunk_lines=chunk_lines, overlap=overlap,
                                   chunk_strategy=chunk_strategy)
-    selected = build_workspace_index(root, glob_pattern=glob_pattern, chunk_lines=chunk_lines,
-                                     overlap=overlap, chunk_strategy=chunk_strategy)
-    output: dict[str, Any] = {"query": str(query).strip(), "tokens": tokenize_query(query),
-                              "matches": [], "index": selected.metadata(),
-                              "retrieval": "qdrant_hybrid_scoring"}
-    if not output["tokens"] or limit <= 0:
-        return output
-    active = embedder or get_sentence_transformer_embedder(embedding_model)
-    model = str(active.model_name)
-    query_vector = _vector(active.encode_query(query))
     active_config = config or QdrantConfig.from_env()
+    active = embedder or get_sentence_transformer_embedder(active_config.embedding_model)
+    model = str(active.model_name)
+    dimension = len(_vector(active.encode_query("dimension probe")))
     identity = json.dumps(["v1", active_config.index_version, str(root), model,
-                           len(query_vector), chunk_lines, overlap,
+                           dimension, chunk_lines, overlap,
                            index.chunk_strategy], separators=(",", ":"))
     collection = "mini_agent_" + hashlib.sha256(identity.encode()).hexdigest()[:40]
     client = QdrantREST(active_config)
@@ -161,11 +246,11 @@ def search_workspace_qdrant(
     with locks.lock(collection):
         info = client.request("GET", base, missing_ok=True)
         if info is None:
-            client.request("PUT", base, {"vectors": {"size": len(query_vector),
+            client.request("PUT", base, {"vectors": {"size": dimension,
                                                      "distance": "Cosine"}})
         else:
             vectors = info["config"]["params"]["vectors"]
-            if vectors.get("size") != len(query_vector) or vectors.get("distance") != "Cosine":
+            if vectors.get("size") != dimension or vectors.get("distance") != "Cosine":
                 raise ValueError("Existing Qdrant collection has incompatible vector configuration")
         existing: set[str] = set()
         offset = None
@@ -191,7 +276,7 @@ def search_workspace_qdrant(
             points = []
             for pid, values in zip(ids, encoded):
                 chunk = chunks[pid]
-                points.append({"id": pid, "vector": _vector(values, len(query_vector)), "payload": {
+                points.append({"id": pid, "vector": _vector(values, dimension), "payload": {
                     "path": chunk.path, "start_line": chunk.start_line, "end_line": chunk.end_line,
                     "source_sha256": chunk.source_sha256, "model": model}})
             client.request("PUT", base + "/points?wait=true", {"points": points})
@@ -199,53 +284,40 @@ def search_workspace_qdrant(
         for start in range(0, len(stale), 256):
             client.request("POST", base + "/points/delete?wait=true",
                            {"points": stale[start:start + 256]})
-        selected_chunks = set(selected.chunks)
-        selected_ids = [pid for pid, chunk in chunks.items() if chunk in selected_chunks]
-        lexical = search_retrieval_index(selected, query, limit=len(selected.chunks),
-                                         max_chars_per_chunk=max_chars_per_chunk)["matches"]
-        lexical_scores = {(m["path"], m["start_line"], m["end_line"]): float(m["score"])
-                          for m in lexical}
-        max_lexical = max(lexical_scores.values(), default=0.0)
-        candidates = min(max(int(limit) * 4, 40), 1000)
+    return QdrantSnapshot(root, index, chunks, collection, active, dimension, active_config,
+                          client, {"upserted": len(missing), "deleted": len(stale),
+                                   "reused": len(chunks) - len(missing)})
 
-        def nearest(ids: list[str], count: int) -> list[dict[str, Any]]:
-            if not ids:
-                return []
-            return client.request("POST", base + "/points/query", {
-                "query": query_vector, "filter": {"must": [{"has_id": ids}]},
-                "limit": count, "with_payload": False, "with_vector": False})["points"]
 
-        semantic = nearest(selected_ids, candidates)
-        lexical_ids = sorted(selected_ids, key=lambda pid: -lexical_scores.get(
-            (chunks[pid].path, chunks[pid].start_line, chunks[pid].end_line), 0))[:candidates]
-        combined = {str(p["id"]): p for p in semantic + nearest(lexical_ids, candidates)}
-        # Re-enumeration also rechecks sensitive paths, deletions and links. Remote payloads
-        # never supply evidence text: only still-current local chunks may be returned.
-        current = build_workspace_index(root, glob_pattern=glob_pattern, chunk_lines=chunk_lines,
-                                        overlap=overlap, chunk_strategy=chunk_strategy)
-        valid = set(current.chunks)
-        scored: list[dict[str, Any]] = []
-        for pid, point in combined.items():
-            evidence = chunks.get(pid)
-            if evidence is None or pid not in selected_ids or evidence not in valid:
-                continue
-            cosine = float(point["score"])
-            if not math.isfinite(cosine):
-                raise RuntimeError("Qdrant returned nonfinite similarity")
-            raw = lexical_scores.get((evidence.path, evidence.start_line, evidence.end_line), 0.0)
-            lex = raw / max_lexical if max_lexical else 0.0
-            sem = max(0.0, min((cosine + 1) / 2, 1.0))
-            scored.append({"path": evidence.path, "start_line": evidence.start_line,
-                           "end_line": evidence.end_line, "snippet": evidence.text[:max_chars_per_chunk],
-                           "indexed_source_sha256": evidence.source_sha256,
-                           "score": round(lexical_weight * lex + semantic_weight * sem, 6),
-                           "lexical_score": raw, "lexical_normalized": lex,
-                           "semantic_score": cosine, "semantic_normalized": sem})
-        scored.sort(key=lambda m: (-m["score"], -m["semantic_score"], m["path"], m["start_line"]))
-        output["matches"] = scored[:int(limit)]
-        output["hybrid"] = {"embedding_model": model, "embedding_dimension": len(query_vector),
-                            "lexical_weight": lexical_weight, "semantic_weight": semantic_weight}
-        output["qdrant"] = {"collection": collection, "upserted": len(missing),
-                            "deleted": len(stale), "reused": len(chunks) - len(missing),
-                            "candidate_limit": candidates, "candidates_scored": len(scored)}
+def search_workspace_qdrant(
+    workspace: Path, query: str, *, glob_pattern: str = "*", limit: int = 5,
+    chunk_lines: int = 80, overlap: int = 10, max_chars_per_chunk: int = 1200,
+    embedder: EmbeddingProvider | None = None, embedding_model: str = DEFAULT_EMBEDDING_MODEL,
+    cache_dir: Path | None = None, lexical_weight: float = 0.35, semantic_weight: float = 0.65,
+    chunk_strategy: str | None = None, config: QdrantConfig | None = None,
+    snapshots: dict[tuple[Any, ...], QdrantSnapshot] | None = None,
+) -> dict[str, Any]:
+    if (not all(math.isfinite(w) and w >= 0 for w in (lexical_weight, semantic_weight))
+            or abs(lexical_weight + semantic_weight - 1) > 1e-6):
+        raise ValueError("Retrieval weights must be nonnegative and sum to one")
+    if not tokenize_query(query) or limit <= 0:
+        index = build_workspace_index(workspace, glob_pattern=glob_pattern, chunk_lines=chunk_lines,
+                                      overlap=overlap, chunk_strategy=chunk_strategy)
+        return {"query": str(query).strip(), "tokens": tokenize_query(query), "matches": [],
+                "index": index.metadata(), "retrieval": "qdrant_hybrid_scoring"}
+    settings = replace(config or QdrantConfig.from_env(), embedding_model=embedding_model,
+                       lexical_weight=lexical_weight, semantic_weight=semantic_weight)
+    key = (workspace.resolve(), settings, chunk_lines, overlap, chunk_strategy, id(embedder))
+    snapshot = snapshots.get(key) if snapshots is not None else None
+    fresh = snapshot is None
+    if snapshot is None:
+        snapshot = sync_workspace_qdrant(workspace, chunk_lines=chunk_lines, overlap=overlap,
+                                         chunk_strategy=chunk_strategy, cache_dir=cache_dir,
+                                         embedder=embedder, config=settings)
+        if snapshots is not None:
+            snapshots[key] = snapshot
+    output = snapshot.search(query, glob_pattern=glob_pattern, limit=limit,
+                             max_chars_per_chunk=max_chars_per_chunk)
+    if fresh:
+        output["qdrant"].update(snapshot.sync_stats, synchronized=True)
     return output

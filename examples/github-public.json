@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "servers": [{
+    "name": "github", "transport": "stdio", "command": "python",
+    "env": {"HTTPS_PROXY": "HTTPS_PROXY"},
+    "args": ["-I", "github_public_mcp.py"], "cwd": ".", "timeout": 35,
+    "tools": {"issue_read": "read"}
+  }]
+}

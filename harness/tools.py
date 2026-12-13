@@ -516,7 +516,8 @@ def build_registry(
         target = safe_path(workspace, path)
         before = target.read_text(encoding="utf-8", errors="replace") if target.exists() else ""
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
+        newline = "\r\n" if target.exists() and b"\r\n" in target.read_bytes() else "\n"
+        target.write_text(content.replace("\r\n", "\n"), encoding="utf-8", newline=newline)
         invalidated = 0
         for key in list(read_cache):
             if key[0] == str(target):
@@ -1342,7 +1343,7 @@ def build_registry(
             executor.python_executable,
             "-c",
             PYTHON_SYNTAX_CHECK_SCRIPT,
-            *(str(path) for path in files),
+            *(path.as_posix() for path in files),
         ]
         executed = executor.run(
             command,
@@ -1365,7 +1366,8 @@ def build_registry(
 
             session = WorkspaceSession(registry.baseline_workspace.parent)
             patch = session.changes()["patch"]
-            return ToolResult(True, patch or "(no workspace diff)", {"isolated": True})
+            return ToolResult(True, preview(patch, 12000) or "(no workspace diff)",
+                              {"isolated": True, "truncated": len(patch) > 12000})
         started = time.perf_counter()
         repo_check = subprocess.run(
             ["git", "rev-parse", "--is-inside-work-tree"],
@@ -1617,6 +1619,25 @@ def build_registry(
     ))
     if enable_context_pack:
         from .code_intelligence import navigate_python, repository_map
+
+        if os.getenv("HARNESS_EXPLORATION") == "on":
+            from .search_snapshot import SearchSnapshot
+
+            snapshot = SearchSnapshot(workspace)
+
+            def explore_sources(queries: list[str], refresh: bool = False) -> ToolResult:
+                if refresh or not snapshot.rows:
+                    snapshot.sync()
+                groups = snapshot.explore(queries)
+                return ToolResult(True, json.dumps(groups), {"branches": len(groups)})
+
+            registry.register(Tool(
+                "explore_sources", "Parallel read-only BM25 evidence. Refresh after workspace edits.",
+                {"type": "object", "required": ["queries"], "properties": {
+                    "queries": {"type": "array", "minItems": 1, "maxItems": 4,
+                                "items": {"type": "string", "minLength": 1, "maxLength": 512}},
+                    "refresh": {"type": "boolean"}}}, explore_sources,
+            ))
 
         def repo_map(query: str = "", max_chars: int = 6000) -> ToolResult:
             result = repository_map(workspace, query, max_chars)

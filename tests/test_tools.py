@@ -44,6 +44,16 @@ def test_python_compile_reports_syntax_errors_without_writing_pycache(tmp_path: 
     assert not (tmp_path / "__pycache__").exists()
 
 
+@pytest.mark.parametrize("eol", [b"\n", b"\r\n"])
+def test_edit_preserves_source_line_endings(tmp_path, eol):
+    path = tmp_path / "source.py"
+    path.write_bytes(eol.join([b"a=1", b"b=2", b""]))
+    result = make_registry(tmp_path).call(
+        "edit_file", path=path.name, old_text="b=2", new_text="b=3")
+    assert result.ok
+    assert path.read_bytes() == eol.join([b"a=1", b"b=3", b""])
+
+
 def test_edit_file_replaces_exactly_once_and_records_diff(tmp_path: Path) -> None:
     target = tmp_path / "sample.txt"
     target.write_text("alpha\nbeta\ngamma\n", encoding="utf-8")

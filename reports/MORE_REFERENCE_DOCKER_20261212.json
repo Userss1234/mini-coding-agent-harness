@@ -1,0 +1,329 @@
+{
+  "schema_version": 1,
+  "mode": "validate",
+  "split": "public_more_itertools_v2",
+  "backend": "docker",
+  "execution_order": [
+    "lexical"
+  ],
+  "protected_inputs_unchanged": true,
+  "rows": [
+    {
+      "task_id": "large_range",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "even_size",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "padding",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "false_key",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "validator",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "exception",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "batch",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "slice_size",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "empty_interleave",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "reverse_empty",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "reverse_slice",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "predicate",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "negative_n",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "product_iter",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    },
+    {
+      "task_id": "last_iter",
+      "trial": 0,
+      "retrieval_backend": "lexical",
+      "baseline": {
+        "passed": false,
+        "returncode": 1,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      },
+      "verdict": {
+        "passed": true,
+        "returncode": 0,
+        "test_cases": 1,
+        "acceptance_unchanged": true,
+        "timed_out": false,
+        "backend": "docker"
+      }
+    }
+  ],
+  "passed": 15,
+  "interpretation": "Reference validation, not an agent score"
+}

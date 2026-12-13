@@ -168,3 +168,17 @@ class VerificationController:
             self.state["repairs"] += 1
         self.state["last_failure"] = digest
         return allowed
+
+
+def repair_plan(report: dict[str, Any], attempt: int) -> dict[str, str]:
+    failed: dict[str, Any] = next((c for c in report.get("checks", []) if c["status"] == "failed"), {})
+    codes = {d.get("code") for d in failed.get("diagnostics", [])}
+    if attempt > 1:
+        return {"category": "recurring", "action": "Replan from the original contract and inspect the diff before editing."}
+    if failed.get("tool") == "syntax":
+        return {"category": "syntax", "action": "Read the reported source lines and repair syntax first."}
+    if codes & {"F821", "F811", "F822"}:
+        return {"category": "symbol", "action": "Locate definitions and imports using available symbol tools before editing."}
+    if failed.get("tool") == "pytest":
+        return {"category": "test", "action": "Compare expected and actual behavior; inspect callers. Do not weaken tests."}
+    return {"category": "lint", "action": "Inspect the reported rule and make the smallest source correction."}

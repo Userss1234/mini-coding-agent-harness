@@ -92,9 +92,13 @@ def test_agent_comparison_has_fresh_abba_workspaces_and_no_reference_hints(tmp_p
         captured.append((prompt, registry.workspace, registry.retrieval_backend))
         task = next(task for task in load_suite(SUITE)['tasks'] if prompt.startswith(task['prompt']))
         assert set(path.name for path in registry.workspace.iterdir()) == set(task['editable'])
+        assert registry.call('git_diff').output == '(no workspace diff)'
         registry.call('read_file', path=task['editable'][0])
         for name in task['editable']:
             shutil.copyfile(SUITE.parent / 'reference' / task['id'] / name, registry.workspace / name)
+        diff = registry.call('git_diff')
+        assert diff.ok and diff.metadata["isolated"] and "@@" in diff.output
+        assert str(SUITE.parent) not in diff.output
 
     monkeypatch.setattr(module, 'run_agent', fake_agent)
     real_verify = module.verify_submission
@@ -104,6 +108,8 @@ def test_agent_comparison_has_fresh_abba_workspaces_and_no_reference_hints(tmp_p
     assert result['execution_order'] == ['lexical', 'hybrid', 'hybrid', 'lexical']
     assert len({item[1] for item in captured}) == 12
     assert result['passed'] == 12
+    assert result['normal_and_accepted'] == 0  # No durable completion from this fake agent.
+    assert all(row["first_file_edit_passed"] is None for row in result["rows"])
     assert all('old_text' not in prompt and 'new_text' not in prompt for prompt, _, _ in captured)
 
 

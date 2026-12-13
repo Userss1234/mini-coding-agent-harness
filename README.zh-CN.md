@@ -1,6 +1,11 @@
 # Mini Coding Agent Harness
 
+[从 Issue 到补丁：架构与复现](docs/MAINTENANCE_WORKFLOW.md) |
+[历史修复回放与检索实验](reports/MAINTENANCE_20261212.md)
+
 一个用于代码仓库维护实验的轻量级 Coding Agent Harness。
+
+[DeepSeek Flash 真实评测](reports/DEEPSEEK_MORE_20261212.json)：15 项任务中，10 项正常结束并通过 Docker 验收，另有 3 项在轮次耗尽时补丁已通过验收。样本来自 more-itertools 公开的包级历史缺陷，不是跨仓库盲测。
 
 这个项目不是聊天机器人，也不是简单套一层 LLM API。它的定位是一个小型 agent 基础设施项目：模型负责决定下一步做什么，harness 负责提供工具、权限、执行 trace、上下文压缩、长期记忆、错误恢复建议和评估报告。
 

@@ -43,7 +43,7 @@ The tested read-only root configuration emits a startup warning for the nonessen
 
 ## Index Lifecycle
 
-1. Every nonempty query scans the complete safe workspace corpus; query globs only filter retrieval.
+1. Sync scans the complete safe workspace corpus; query globs only filter retrieval.
 2. A collection identity hashes resolved workspace path, schema/index version, embedding model
    identifier, dimension and chunk settings. Different repositories cannot share a collection
    accidentally. This is namespace separation, not database-user authorization.
@@ -54,8 +54,27 @@ The tested read-only root configuration emits a startup warning for the nonessen
 6. Semantic candidates and top lexical candidates are scored by Qdrant and fused using the
    existing default 0.35 lexical / 0.65 semantic weights. Candidate budget is
    `min(max(4 * limit, 40), 1000)` per branch, not a full-corpus exact hybrid ranking guarantee.
-7. A final safe local scan discards changed/deleted evidence. Snippets, paths and hashes come
-   from current local chunks, never from untrusted database payload text.
+7. Query revalidates each candidate file once by resolved path and indexed text hash.
+   Changed, linked or deleted evidence is discarded. Qdrant cannot supply snippet text.
+
+Agent tools auto-sync before nonempty searches by default. For a stable corpus,
+use the two phases separately:
+
+```python
+from pathlib import Path
+from harness.qdrant_retrieval import sync_workspace_qdrant
+
+snapshot = sync_workspace_qdrant(Path("benchmarks/retrieval-v2/corpus"))
+print(snapshot.sync_stats)
+for query in ["retry budget", "reservation validation"]:
+    print(snapshot.search(query, glob_pattern="*.py")["matches"])
+```
+
+Search does not enumerate the workspace, scroll points, write to Qdrant or encode
+documents. It still computes lexical scores locally and checks candidate files.
+Call sync again to include edits and new files. A different synchronizer may
+remove old point IDs, reducing recall. The benchmark reuses one snapshot per
+workspace and configuration within a single invocation, never across runs.
 
 The collection stores vectors and path/line/hash/model metadata, not source snippets or
 provider credentials. Vectors themselves are derived sensitive data; protect the volumes.
@@ -87,11 +106,11 @@ policy. Resume rejects changes rather than silently switching service or model.
 
 There is no automatic local fallback or request retry. Service/authentication/timeout errors
 surface as failed tools. Upserts/deletes are idempotent derived-index operations: if a response
-is lost, the next explicit query rescans the service and reconciles IDs. Never translate this
+is lost, the next sync rescans the service and reconciles IDs. Never translate this
 into retry permission for arbitrary external write tools.
 
-This is a single-host, development-scale synchronizer: source is reread on queries, IDs are
-scrolled, and current-ID filters are sent to the server. It is not a distributed index service,
+This is a single-host, development-scale synchronizer: sync scrolls IDs, and queries
+send current-ID filters to the server. It is not a distributed index service,
 transactional filesystem snapshot, tenant security boundary or demonstrated 50k-chunk solution.
 Collection settings/model changes create new collections; older collections require explicit
 operator cleanup. No background collection deletion or arbitrary collection-name override exists.

@@ -10,6 +10,7 @@ def test_openai_compatible_client_converts_tool_calls() -> None:
         captured_payloads.append(payload)
         return {
             "choices": [{
+                "finish_reason": "tool_calls",
                 "message": {
                     "tool_calls": [{
                         "id": "call_1",
@@ -63,7 +64,7 @@ def test_openai_compatible_client_converts_tool_results_back_to_messages() -> No
     def fake_transport(payload):
         captured_payloads.append(payload)
         return {
-            "choices": [{"message": {"content": "done"}}],
+            "choices": [{"finish_reason": "stop", "message": {"content": "done"}}],
             "usage": {"prompt_tokens": 3, "completion_tokens": 1},
         }
 

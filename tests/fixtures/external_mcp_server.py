@@ -6,6 +6,7 @@ from mcp.server.stdio import stdio_server
 
 async def list_tools(_ctx, _params):
     return types.ListToolsResult(tools=[
+        types.Tool(name="issue_read", input_schema={"type": "object"}),
         types.Tool(name="echo", input_schema={"type": "object", "properties": {
             "value": {"type": "string"}, "name": {"type": "string"}}, "required": ["value"]}),
         types.Tool(name="fail", input_schema={"type": "object"}),
@@ -14,6 +15,9 @@ async def list_tools(_ctx, _params):
 
 
 async def call_tool(_ctx, params):
+    if params.name == "issue_read":
+        assert params.arguments["method"] == "get"
+        return types.CallToolResult(content=[types.TextContent(type="text", text="Fix the addition function.")])
     if params.name == "slow":
         await anyio.sleep(15)
     return types.CallToolResult(
