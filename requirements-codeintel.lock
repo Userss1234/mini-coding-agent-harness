@@ -1,15 +1,16 @@
 # Optional code-intelligence overlay. Existing base pins remain unchanged.
-# Versions below match the locally verified Python 3.12 environment; remote Python 3.10/3.11
-# compatibility has a defined CI job but has not yet been verified remotely.
+# The newer importlib-metadata and platformdirs pins require Python 3.11+.
 -r requirements.lock
 black==26.10.1
 docstring-to-markdown==0.17
-importlib-metadata==10.1.0
+importlib-metadata==9.0.1 ; python_version < "3.11"
+importlib-metadata==10.1.0 ; python_version >= "3.11"
 jedi==0.20.1
 mypy-extensions==1.1.0
 parso==0.8.7
 pathspec==1.1.1
-platformdirs==4.14.3
+platformdirs==4.12.4 ; python_version < "3.11"
+platformdirs==4.14.3 ; python_version >= "3.11"
 pyflakes==3.4.0
 pytokens==0.4.1
 python-lsp-jsonrpc==1.1.2
